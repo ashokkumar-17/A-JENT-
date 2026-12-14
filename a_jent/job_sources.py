@@ -16,7 +16,7 @@ Responsible for:
     - source
     - posted_at
 - Source aggregation across all platforms
-- Playwright-based browser-source coordination (Internshala, Indeed, Unstop)
+- Playwright-based browser-source coordination (Internshala and Unstop)
 """
 
 import os
