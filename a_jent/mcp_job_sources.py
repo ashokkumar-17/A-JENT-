@@ -44,14 +44,23 @@ def mcp_status() -> dict[str, Any]:
     valid_endpoint = False
     try:
         parsed = urlparse(endpoint)
-        valid_endpoint = parsed.scheme == "https" and bool(parsed.netloc)
+        valid_endpoint = (
+            parsed.scheme == "https"
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+            and not parsed.fragment
+        )
     except ValueError:
         pass
+    configured = enabled and token_set and valid_endpoint
     return {
         "enabled": enabled,
-        "configured": enabled and token_set and valid_endpoint,
+        "configured": configured,
         "endpoint_configured": valid_endpoint,
         "authentication_configured": token_set,
+        "connection_verified": False,
+        "connection_status": "not_checked" if configured else "not_configured",
         "providers": list(PROVIDERS.values()),
         "transport": "streamable-http",
     }
