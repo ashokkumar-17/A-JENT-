@@ -1,10 +1,11 @@
 """
 Auto-Apply Engine for A-Jent.
 
-Handles automated job application submission on:
-  - Indeed Easy Apply
+Handles automated job application submission on supported platforms:
   - Internshala Apply Now
   - Unstop Register
+
+The legacy Indeed helper is retained for compatibility review but is not registered or callable through the public dispatcher.
 
 Only fires for jobs scoring >= AUTO_APPLY_THRESHOLD and not already applied.
 Tracks progress stages in applied_jobs.json for dashboard live updates.
@@ -505,8 +506,9 @@ async def _apply_unstop(job: dict, context, resume_info: dict, cover_letter: str
 # PUBLIC ENTRY POINT
 # -----------------------------------------------------------------------
 
+# Indeed's legacy helper is intentionally not registered. Automated
+# application submission is supported only on explicitly permitted platforms.
 PLATFORM_APPLY_FN = {
-    "indeed": _apply_indeed,
     "internshala": _apply_internshala,
     "unstop": _apply_unstop,
 }
