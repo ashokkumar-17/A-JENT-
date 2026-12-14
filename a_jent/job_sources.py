@@ -493,7 +493,7 @@ def fetch_all_sources(
 ) -> tuple[list, dict]:
     """
     Fetch configured MCP job boards plus public APIs, RSS feeds, and permitted browser sources.
-    Supported MCP boards replace their direct HTTP adapters when MCP is enabled.
+    Supported MCP boards replace their direct HTTP adapters only when MCP is fully configured.
     Returns (all_jobs, source_counts).
     """
     # When MCP is enabled, the supported public platforms are acquired only
