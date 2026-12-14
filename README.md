@@ -160,7 +160,7 @@ flowchart TB
 
 ## Feature Highlights
 
-- Public-source discovery for remote, internship, entry-level, and junior roles.
+- Public-source discovery for remote, internship, entry-level, and junior roles, using documented APIs and permitted feeds.
 - Resume-aware matching without requiring an external AI API key.
 - Duplicate suppression so the same listing is not repeatedly delivered.
 - Optional company tracking through Greenhouse and Lever endpoints.
@@ -169,10 +169,7 @@ flowchart TB
 
 ## Why Not LinkedIn / Indeed
 
-Both require a login to see full search results and explicitly forbid
-automated scraping in their Terms of Service. There's no keyless,
-ToS-compliant way to hit either continuously — this is a hard line, not a
-missing feature. If you get official access later (Indeed Publisher API,
+A-JENT does not automate LinkedIn or Indeed scraping. Use official partner/API access only where you have authorization. The legacy LinkedIn adapter remains as a disabled compatibility stub; Indeed is not called by the browser-source pipeline. If you get official access later (Indeed Publisher API,
 LinkedIn Talent Solutions), those use real API keys and slot in as one more
 `fetch_*` function each, same pattern as the ones already here.
 
@@ -191,7 +188,7 @@ can track specific companies you care about directly.
 | Matching | scikit-learn TF-IDF and cosine similarity | Resume-to-listing relevance |
 | Dashboard | Flask, HTML, CSS, JavaScript | Local monitoring and review |
 | Persistence | MongoDB with JSON fallback state | Users, subscriptions, and seen jobs |
-| Browser automation | Playwright | Optional source-specific workflows |
+| Browser automation | Playwright | Optional permitted source-specific workflows |
 
 ## Setup and Run
 
