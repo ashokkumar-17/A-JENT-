@@ -94,29 +94,24 @@ lever_company_slugs: []
 #   - netflix
 #   - vercel
 
-# ── Browser Scrapers (Internshala / Indeed / Unstop) ──────────────────────────
+# ── Browser Scrapers (Internshala / Unstop) ───────────────────────────────────
 # Set browser_enabled to true to activate Playwright-based scrapers.
 # First run will open a browser window for you to log in manually.
 # Session is saved — all future runs are headless.
 browser_enabled: true
 browser_headless: false   # set to false to watch the browser (useful for debugging)
 
-# Indeed search settings
-indeed_query: "software engineer intern"   # what to search for
-indeed_location: "India"                   # or "Remote", "Bangalore", "Delhi", etc.
-
 # Unstop: include hackathons and competitions alongside jobs/internships?
 unstop_include_hackathons: true
 
 # -- Auto-Apply ---------------------------------------------------------------
-# Automatically apply to matched jobs on Internshala, Indeed, and Unstop.
+# Automatically apply to matched jobs on supported platforms (Internshala and Unstop).
 # Only fires for jobs with score >= auto_apply_threshold AND on a supported platform.
 # Upload your resume via the dashboard first, then enable this.
 auto_apply_enabled: false
 auto_apply_threshold: 0.25
 auto_apply_platforms:
   - internshala
-  - indeed
   - unstop
 
 # Cover letter -- placeholders filled from your resume:

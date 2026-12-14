@@ -160,7 +160,7 @@ flowchart TB
 
 ## Feature Highlights
 
-- Public-source discovery for remote, internship, entry-level, and junior roles.
+- Public-source discovery for remote, internship, entry-level, and junior roles, using documented APIs and permitted feeds.
 - Resume-aware matching without requiring an external AI API key.
 - Duplicate suppression so the same listing is not repeatedly delivered.
 - Optional company tracking through Greenhouse and Lever endpoints.
@@ -169,10 +169,7 @@ flowchart TB
 
 ## Why Not LinkedIn / Indeed
 
-Both require a login to see full search results and explicitly forbid
-automated scraping in their Terms of Service. There's no keyless,
-ToS-compliant way to hit either continuously — this is a hard line, not a
-missing feature. If you get official access later (Indeed Publisher API,
+A-JENT does not automate LinkedIn or Indeed scraping or Indeed applications. Use official partner/API access only where you have authorization. The legacy LinkedIn adapter remains as a disabled compatibility stub; Indeed is not called by the browser-source pipeline or public auto-apply dispatcher. If you get official access later (Indeed Publisher API,
 LinkedIn Talent Solutions), those use real API keys and slot in as one more
 `fetch_*` function each, same pattern as the ones already here.
 
@@ -191,7 +188,7 @@ can track specific companies you care about directly.
 | Matching | scikit-learn TF-IDF and cosine similarity | Resume-to-listing relevance |
 | Dashboard | Flask, HTML, CSS, JavaScript | Local monitoring and review |
 | Persistence | MongoDB with JSON fallback state | Users, subscriptions, and seen jobs |
-| Browser automation | Playwright | Optional source-specific workflows |
+| Browser automation | Playwright | Optional permitted source-specific workflows |
 
 ## Setup and Run
 
@@ -467,6 +464,23 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the detailed technical design and
 [the pull request](https://github.com/23Q91A67F8-ai/A-JENT/pull/1) for the
 implementation changes.
 
+## Matching evaluation limitations
+
+A-JENT's explainable matcher uses deterministic, weighted heuristics. Its
+numeric score is a ranking aid, not a probability that an employer will
+interview or hire a candidate. The current offline evaluation fixture contains
+50 candidate/job pairs across five candidate profiles and 25 job records. It
+is useful for regression checks and comparing ranking behavior, but it is too
+small and curated to establish production accuracy or generalize to the wider
+job market. Do not describe its metrics as real-world model accuracy.
+
+Before tuning weights or claiming improved relevance, expand the benchmark
+with independently reviewed, representative job listings and candidate
+profiles, document label provenance, avoid candidate/job leakage between
+tuning and evaluation sets, and report confidence intervals alongside
+Precision@K and Recall@K. Keep the current weights unchanged until that
+evaluation exists.
+
 ## Public job-platform MCP integration
 
 A-JENT can acquire listings from the supported public job platforms through
@@ -485,18 +499,13 @@ filtering, deduplication, TF-IDF/cosine scoring, persistence, and notifications.
 4. Set JOBS_MCP_QUERY and JOBS_MCP_LOCATION for the search criteria.
 5. For Greenhouse, Lever, and Ashby company-board tools, provide comma-separated
    company slugs in the matching JOBS_MCP_*_COMPANY_SLUGS variable.
-6. Restart A-JENT and check /api/ai/health for the non-secret MCP configuration
-   status.
+6. Set JOBS_MCP_URL to the exact Streamable HTTP endpoint supplied by the provider.
+7. Restart A-JENT and check /api/ai/health for non-secret configuration status.
+8. Run a real search and verify returned provider counts before treating the integration as connected.
 
-When JOBS_MCP_ENABLED=true, A-JENT uses MCP for the supported five providers
-instead of calling their legacy direct HTTP adapters. If MCP is disabled, the
-existing local source adapters remain available. If MCP is enabled but its
-credentials or provider tools are unavailable, those five MCP sources return
-no listings rather than silently switching back to direct HTTP calls. The
+When JOBS_MCP_ENABLED=true and the endpoint plus API key are validly configured, A-JENT uses MCP for the supported five providers instead of calling their legacy direct HTTP adapters. If MCP is disabled or incomplete, the local source adapters remain available. Once MCP is configured, connection/tool failures return no listings for those five MCP providers rather than silently switching back to direct HTTP calls. The
 integration sends only the configured job query, location, board slugs, and
 result limit; it does not send resume text, account identifiers, or passwords.
 The current pack does not provide LinkedIn, Indeed, or Naukri search.
 
-The provider's available tools and rate limits can change. A provider is only
-considered connected after its tools are discovered and a live search succeeds.
-JOBS_MCP_ENABLED=true alone does not prove a working provider connection.
+The provider's available tools and rate limits can change. A-JENT distinguishes configuration from connectivity: the health status reports whether the endpoint and credential are configured, plus the last in-process MCP check result when available. A provider is only considered connected after its tools are discovered and at least one live read-only tool call succeeds. JOBS_MCP_ENABLED=true alone does not prove a working provider connection.

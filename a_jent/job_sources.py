@@ -16,7 +16,7 @@ Responsible for:
     - source
     - posted_at
 - Source aggregation across all platforms
-- Playwright-based browser-source coordination (Internshala, Indeed, Unstop)
+- Playwright-based browser-source coordination (Internshala and Unstop)
 """
 
 import os
@@ -24,7 +24,6 @@ import sys
 import re
 import json
 import logging
-import urllib.parse
 from pathlib import Path
 
 import requests
@@ -349,73 +348,9 @@ def fetch_wwr_rss(feed_urls: list = None) -> list:
 
 
 def fetch_linkedin_rss() -> list:
-    """
-    LinkedIn public job RSS — no login required.
-    Format: https://www.linkedin.com/jobs/search/?keywords=<q>&location=<loc>&f_TPR=r86400&f_JT=I
-    Returns an RSS feed parseable by feedparser.
-    f_TPR=r86400  = posted in last 24 h
-    f_JT=I        = Internship job type
-    """
-    jobs = []
-    queries = [
-        ("software engineer intern", "India"),
-        ("data science intern", "India"),
-        ("developer internship", "India"),
-        ("machine learning intern", "India"),
-    ]
-    seen_ids: set = set()
-    for q, loc in queries:
-        params = urllib.parse.urlencode({
-            "keywords": q,
-            "location": loc,
-            "f_TPR": "r604800",   # last 7 days
-            "f_JT": "I",           # Internship type
-            "position": 1,
-            "pageNum": 0,
-        })
-        rss_endpoint = f"https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?{params}&start=0"
-        try:
-            r = _safe_get(
-                rss_endpoint,
-                timeout=15,
-                headers={
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                    "Accept": "text/html,application/xhtml+xml",
-                    "Accept-Language": "en-IN,en;q=0.9",
-                    "Referer": "https://www.linkedin.com/",
-                }
-            )
-            if not r:
-                continue
-            html = r.text
-            # Extract job card data from LinkedIn's public guest API response
-            ids   = re.findall(r'data-entity-urn="urn:li:jobPosting:([0-9]+)"', html)
-            titles   = re.findall(r'class="base-search-card__title"[^>]*>\s*([^<]+)\s*<', html)
-            companies = re.findall(r'class="base-search-card__subtitle"[^>]*>\s*<[^>]+>\s*([^<]+)\s*<', html)
-            locations = re.findall(r'class="job-search-card__location"[^>]*>\s*([^<]+)\s*<', html)
-            for i, jid in enumerate(ids):
-                uid = f"linkedin_{jid}"
-                if uid in seen_ids:
-                    continue
-                seen_ids.add(uid)
-                title = titles[i].strip() if i < len(titles) else f"Internship ({jid})"
-                company = companies[i].strip() if i < len(companies) else ""
-                location = locations[i].strip() if i < len(locations) else "India"
-                jobs.append({
-                    "id": uid,
-                    "title": title,
-                    "company": company,
-                    "url": f"https://www.linkedin.com/jobs/view/{jid}/",
-                    "location": location,
-                    "description": f"{title} at {company}. Location: {location}. Found via LinkedIn India.",
-                    "source": "LinkedIn",
-                    "posted_at": "",
-                })
-            log.debug(f"[LinkedIn] {q!r}: {len(ids)} listings")
-        except Exception as e:
-            log.debug(f"[LinkedIn] RSS error for {q!r}: {e}")
-    return jobs
-
+    """Deprecated compatibility stub. LinkedIn scraping is intentionally disabled."""
+    log.info("LinkedIn acquisition is disabled; use official partner access if available.")
+    return []
 
 def fetch_greenhouse(slugs: list) -> list:
     jobs = []
@@ -491,7 +426,7 @@ def fetch_browser_sources(
     unstop_hackathons: bool = None,
 ) -> tuple:
     """
-    Run Playwright-based scrapers for Internshala, Indeed, and Unstop.
+    Run permitted Playwright-based scrapers for Internshala and Unstop.
     Only runs if BROWSER_ENABLED=true in config.yaml or environment.
     Returns (jobs_list, source_counts_dict).
     """
@@ -503,8 +438,6 @@ def fetch_browser_sources(
         return jobs, source_counts
 
     is_headless = BROWSER_HEADLESS if headless is None else headless
-    query = INDEED_QUERY if indeed_query is None else indeed_query
-    location = INDEED_LOCATION if indeed_location is None else indeed_location
     hackathons = UNSTOP_INCLUDE_HACKATHONS if unstop_hackathons is None else unstop_hackathons
 
     try:
@@ -530,20 +463,7 @@ def fetch_browser_sources(
     except Exception as e:
         log.warning(f"[Browser] Internshala scraper failed: {e}")
 
-    # --- Indeed ---
-    try:
-        from scrapers.indeed import fetch_indeed
-        log.info(f"[Browser] Fetching Indeed ({query!r} in {location!r})...")
-        fetched = fetch_indeed(
-            query=query,
-            location=location,
-            headless=is_headless,
-        )
-        source_counts["Indeed"] = len(fetched)
-        jobs += fetched
-        log.info(f"  Indeed: {len(fetched)} listings")
-    except Exception as e:
-        log.warning(f"[Browser] Indeed scraper failed: {e}")
+    # LinkedIn and Indeed automation is intentionally disabled. Use official partner/API access only.
 
     # --- Unstop ---
     try:
@@ -572,14 +492,14 @@ def fetch_all_sources(
     unstop_include_hackathons: bool = None,
 ) -> tuple[list, dict]:
     """
-    Fetch enabled MCP job boards plus other APIs, RSS feeds, and browser sources.
-    Supported MCP boards replace their direct HTTP adapters when MCP is enabled.
+    Fetch configured MCP job boards plus public APIs, RSS feeds, and permitted browser sources.
+    Supported MCP boards replace their direct HTTP adapters only when MCP is fully configured.
     Returns (all_jobs, source_counts).
     """
     # When MCP is enabled, the supported public platforms are acquired only
     # through their read-only MCP tools; the legacy HTTP adapters remain a
     # local compatibility fallback when MCP is disabled.
-    use_mcp = bool(mcp_status()["enabled"])
+    use_mcp = bool(mcp_status().get("configured"))
     jobs = []
     source_counts = {}
     if use_mcp:
@@ -593,7 +513,6 @@ def fetch_all_sources(
         ("Jobicy", fetch_jobicy),
         ("HN Who's Hiring", fetch_hn_whoishiring),
         ("We Work Remotely", fetch_wwr_rss),
-        ("LinkedIn", fetch_linkedin_rss),
     ]
     if not use_mcp:
         sources.extend([
@@ -618,7 +537,7 @@ def fetch_all_sources(
         source_counts["Lever"] = len(fetched)
         jobs += fetched
 
-    # Browser-based scrapers (Internshala, Indeed, Unstop)
+    # Browser-based scrapers (Internshala and Unstop)
     b_enabled = BROWSER_ENABLED if browser_enabled is None else browser_enabled
     if b_enabled:
         b_jobs, b_counts = fetch_browser_sources(

@@ -11,10 +11,20 @@ import json
 import logging
 import os
 import re
+from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlparse
 
 log = logging.getLogger("agent.mcp_jobs")
+
+# Process-local diagnostics. This records only connectivity metadata, never secrets.
+_LAST_MCP_CHECK: dict[str, Any] = {
+    "connection_verified": False,
+    "connection_status": "not_checked",
+    "last_checked_at": None,
+    "successful_tool_calls": 0,
+    "discovered_tools": 0,
+}
 
 PROVIDERS = {
     "remotive": "Remotive",
@@ -44,14 +54,28 @@ def mcp_status() -> dict[str, Any]:
     valid_endpoint = False
     try:
         parsed = urlparse(endpoint)
-        valid_endpoint = parsed.scheme == "https" and bool(parsed.netloc)
+        valid_endpoint = (
+            parsed.scheme == "https"
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+            and not parsed.fragment
+        )
     except ValueError:
         pass
+    configured = enabled and token_set and valid_endpoint
     return {
         "enabled": enabled,
-        "configured": enabled and token_set and valid_endpoint,
+        "configured": configured,
         "endpoint_configured": valid_endpoint,
         "authentication_configured": token_set,
+        "connection_verified": bool(configured and _LAST_MCP_CHECK["connection_verified"]),
+        "connection_status": (
+            _LAST_MCP_CHECK["connection_status"] if configured else "not_configured"
+        ),
+        "last_checked_at": _LAST_MCP_CHECK["last_checked_at"],
+        "successful_tool_calls": _LAST_MCP_CHECK["successful_tool_calls"],
+        "discovered_tools": _LAST_MCP_CHECK["discovered_tools"],
         "providers": list(PROVIDERS.values()),
         "transport": "streamable-http",
     }
@@ -216,7 +240,7 @@ def _result_records(result: Any) -> list[dict[str, Any]]:
     return records
 
 
-async def _query_mcp_server(endpoint: str, token: str, query: str, location: str) -> tuple[list[dict[str, str]], dict[str, int]]:
+async def _query_mcp_server(endpoint: str, token: str, query: str, location: str) -> tuple[list[dict[str, str]], dict[str, int], int, int]:
     # Imported lazily so installations without MCP configured can still run.
     from mcp import ClientSession
     from mcp.client.streamable_http import streamablehttp_client
@@ -245,6 +269,7 @@ async def _query_mcp_server(endpoint: str, token: str, query: str, location: str
                     chosen[provider] = tool
 
             jobs: list[dict[str, str]] = []
+            successful_tool_calls = 0
             counts = {name: 0 for name in PROVIDERS.values()}
             for provider, tool in chosen.items():
                 slugs = _company_slugs(provider) if provider in BOARD_PROVIDERS else [None]
@@ -260,6 +285,7 @@ async def _query_mcp_server(endpoint: str, token: str, query: str, location: str
                         if getattr(result, "isError", False):
                             log.warning("MCP job tool returned an error: %s", tool.name)
                             continue
+                        successful_tool_calls += 1
                         for record in _result_records(result):
                             normalized = normalize_mcp_job(record, provider)
                             if normalized:
@@ -267,7 +293,7 @@ async def _query_mcp_server(endpoint: str, token: str, query: str, location: str
                                 counts[PROVIDERS[provider]] += 1
                     except Exception as exc:
                         log.warning("MCP job tool failed (%s): %s", tool.name, type(exc).__name__)
-            return jobs, counts
+            return jobs, counts, successful_tool_calls, len(chosen)
 
 
 def fetch_mcp_jobs() -> tuple[list[dict[str, str]], dict[str, int]]:
@@ -284,8 +310,29 @@ def fetch_mcp_jobs() -> tuple[list[dict[str, str]], dict[str, int]]:
     token = os.getenv("JOBS_MCP_API_KEY", "").strip()
     query = os.getenv("JOBS_MCP_QUERY", "software engineer").strip() or "software engineer"
     location = os.getenv("JOBS_MCP_LOCATION", "India").strip() or "India"
+    checked_at = datetime.now(timezone.utc).isoformat()
     try:
-        return asyncio.run(_query_mcp_server(endpoint, token, query, location))
+        jobs, counts, successful_calls, discovered_tools = asyncio.run(
+            _query_mcp_server(endpoint, token, query, location)
+        )
+        verified = successful_calls > 0
+        _LAST_MCP_CHECK.update({
+            "connection_verified": verified,
+            "connection_status": "connected" if verified else (
+                "no_successful_tool_calls" if discovered_tools else "no_supported_tools"
+            ),
+            "last_checked_at": checked_at,
+            "successful_tool_calls": successful_calls,
+            "discovered_tools": discovered_tools,
+        })
+        return jobs, counts
     except Exception as exc:
+        _LAST_MCP_CHECK.update({
+            "connection_verified": False,
+            "connection_status": "connection_failed",
+            "last_checked_at": checked_at,
+            "successful_tool_calls": 0,
+            "discovered_tools": 0,
+        })
         log.warning("MCP job discovery connection failed: %s", type(exc).__name__)
         return [], empty_counts

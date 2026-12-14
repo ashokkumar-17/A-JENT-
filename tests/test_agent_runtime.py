@@ -1,5 +1,6 @@
 """Tests for deterministic agent planning and context privacy."""
 from a_jent.agent_runtime import AgentRouter, TaskPlanner
+from a_jent.llm_client import LLMError
 
 
 def test_discovery_route_requires_explicit_confirmation():
@@ -36,3 +37,19 @@ def test_router_context_excludes_identity_and_unknown_fields():
         "debug": "not a domain fact",
     })
     assert safe == {"resume_summary": {"skills": ["Python"]}}
+
+
+
+def test_router_returns_safe_message_when_llama_provider_is_unavailable():
+    class BrokenClient:
+        configured = True
+
+        def chat(self, messages):
+            raise LLMError("provider timeout")
+
+    router = AgentRouter()
+    router.client = BrokenClient()
+    result = router.run("Explain this job match")
+    assert "temporarily unavailable" in result.answer
+    assert result.data["llm_error"] == "provider timeout"
+    assert result.data["llm_configured"] is True

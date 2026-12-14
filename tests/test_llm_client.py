@@ -67,5 +67,17 @@ class TestLlamaClient(unittest.TestCase):
             self.client.chat([{"role": "user", "content": "Hi"}])
 
 
+    def test_base_url_with_embedded_credentials_is_rejected(self):
+        self.client.base_url = "https://user:password@provider.example/v1"
+        with self.assertRaisesRegex(LLMError, "without embedded credentials"):
+            self.client.chat([{"role": "user", "content": "Hi"}])
+
+    def test_base_url_with_query_string_is_rejected(self):
+        self.client.base_url = "https://provider.example/v1?token=secret"
+        with self.assertRaisesRegex(LLMError, "without embedded credentials"):
+            self.client.chat([{"role": "user", "content": "Hi"}])
+
+
 if __name__ == "__main__":
     unittest.main()
+

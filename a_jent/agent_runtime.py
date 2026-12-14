@@ -12,7 +12,7 @@ import json
 import re
 from typing import Any
 
-from a_jent.llm_client import LlamaClient
+from a_jent.llm_client import LlamaClient, LLMError
 
 
 @dataclass
@@ -130,10 +130,18 @@ class AgentRouter:
                 prompt += "\n\nVerified application context (JSON): " + json.dumps(
                     safe_context, ensure_ascii=False, default=str
                 )[:10000]
-            answer = self.client.chat([
-                {"role": "system", "content": system},
-                {"role": "user", "content": prompt},
-            ])
+            try:
+                answer = self.client.chat([
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": prompt},
+                ])
+            except LLMError as exc:
+                answer = (
+                    "The request was routed to the " + plan["agent"]
+                    + " agent, but the hosted Llama service is temporarily unavailable. "
+                    "Please retry after checking the provider configuration."
+                )
+                llm_error = str(exc)
         else:
             answer = (
                 "The request was routed to the "
@@ -142,14 +150,18 @@ class AgentRouter:
                 "Set LLAMA_API_BASE_URL and LLAMA_API_KEY to enable AI responses."
             )
 
+        result_data = {
+            "plan": plan,
+            "llm_configured": self.client.configured,
+            "context_attached": sorted(safe_context.keys()),
+        }
+        if "llm_error" in locals():
+            result_data["llm_error"] = llm_error
+
         return AgentResult(
             agent=plan["agent"],
             answer=answer,
-            data={
-                "plan": plan,
-                "llm_configured": self.client.configured,
-                "context_attached": sorted(safe_context.keys()),
-            },
+            data=result_data,
         )
 
 
