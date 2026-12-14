@@ -464,6 +464,23 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the detailed technical design and
 [the pull request](https://github.com/23Q91A67F8-ai/A-JENT/pull/1) for the
 implementation changes.
 
+## Matching evaluation limitations
+
+A-JENT's explainable matcher uses deterministic, weighted heuristics. Its
+numeric score is a ranking aid, not a probability that an employer will
+interview or hire a candidate. The current offline evaluation fixture contains
+50 candidate/job pairs across five candidate profiles and 25 job records. It
+is useful for regression checks and comparing ranking behavior, but it is too
+small and curated to establish production accuracy or generalize to the wider
+job market. Do not describe its metrics as real-world model accuracy.
+
+Before tuning weights or claiming improved relevance, expand the benchmark
+with independently reviewed, representative job listings and candidate
+profiles, document label provenance, avoid candidate/job leakage between
+tuning and evaluation sets, and report confidence intervals alongside
+Precision@K and Recall@K. Keep the current weights unchanged until that
+evaluation exists.
+
 ## Public job-platform MCP integration
 
 A-JENT can acquire listings from the supported public job platforms through
