@@ -181,3 +181,27 @@ def test_mcp_status_rejects_embedded_url_credentials():
         "JOBS_MCP_API_KEY": "test-token",
     }, clear=False):
         assert mcp.mcp_status()["configured"] is False
+
+
+
+def test_fetch_mcp_jobs_records_successful_live_tool_call():
+    jobs = [{"id": "mcp_remotive_1"}]
+    counts = {"Remotive": 1}
+    with patch.dict("os.environ", {
+        "JOBS_MCP_ENABLED": "true",
+        "JOBS_MCP_URL": "https://mcp.example.test/mcp",
+        "JOBS_MCP_API_KEY": "test-token",
+        "JOBS_MCP_QUERY": "python",
+        "JOBS_MCP_LOCATION": "India",
+    }, clear=False), patch.object(
+        mcp.asyncio, "run", return_value=(jobs, counts, 1, 2)
+    ):
+        result_jobs, result_counts = mcp.fetch_mcp_jobs()
+    status = mcp.mcp_status()
+    assert result_jobs == jobs
+    assert result_counts == counts
+    assert status["connection_verified"] is True
+    assert status["connection_status"] == "connected"
+    assert status["successful_tool_calls"] == 1
+    assert status["discovered_tools"] == 2
+    assert status["last_checked_at"]
