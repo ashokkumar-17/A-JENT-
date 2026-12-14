@@ -101,7 +101,7 @@ def test_job_acquisition_uses_mcp_for_supported_platforms_when_enabled():
         "source": "Remotive (MCP)",
         "posted_at": "",
     }
-    with patch.object(job_sources, "mcp_status", return_value={"enabled": True}), \
+    with patch.object(job_sources, "mcp_status", return_value={"enabled": True, "configured": True}), \
          patch.object(job_sources, "fetch_mcp_jobs", return_value=(
              [mcp_job],
              {"Remotive": 1, "Himalayas": 0, "Greenhouse": 0, "Lever": 0, "Ashby": 0},
@@ -129,3 +129,48 @@ def test_job_acquisition_uses_mcp_for_supported_platforms_when_enabled():
     remotive.assert_not_called()
     greenhouse.assert_not_called()
     lever.assert_not_called()
+
+
+
+def test_mcp_enabled_but_unconfigured_uses_public_http_adapters():
+    with patch.object(job_sources, "mcp_status", return_value={"enabled": True, "configured": False}), \
+         patch.object(job_sources, "fetch_remoteok", return_value=[{"id": "public"}]) as remoteok, \
+         patch.object(job_sources, "fetch_arbeitnow", return_value=[]), \
+         patch.object(job_sources, "fetch_jobicy", return_value=[]), \
+         patch.object(job_sources, "fetch_hn_whoishiring", return_value=[]), \
+         patch.object(job_sources, "fetch_wwr_rss", return_value=[]), \
+         patch.object(job_sources, "fetch_linkedin_rss", return_value=[]) as linkedin, \
+         patch.object(job_sources, "fetch_himalayas", return_value=[]), \
+         patch.object(job_sources, "fetch_remotive", return_value=[]), \
+         patch.object(job_sources, "fetch_browser_sources", return_value=([], {})):
+        jobs, _ = job_sources.fetch_all_sources(
+            greenhouse_slugs=[], lever_slugs=[], browser_enabled=False
+        )
+    assert jobs == [{"id": "public"}]
+    remoteok.assert_called_once()
+    linkedin.assert_not_called()
+
+
+def test_linkedin_compatibility_fetcher_is_disabled():
+    assert job_sources.fetch_linkedin_rss() == []
+
+
+def test_mcp_status_marks_connection_as_unverified():
+    with patch.dict("os.environ", {
+        "JOBS_MCP_ENABLED": "true",
+        "JOBS_MCP_URL": "https://mcp.example.test/mcp",
+        "JOBS_MCP_API_KEY": "test-token",
+    }, clear=False):
+        status = mcp.mcp_status()
+    assert status["configured"] is True
+    assert status["connection_verified"] is False
+    assert status["connection_status"] == "not_checked"
+
+
+def test_mcp_status_rejects_embedded_url_credentials():
+    with patch.dict("os.environ", {
+        "JOBS_MCP_ENABLED": "true",
+        "JOBS_MCP_URL": "https://user:password@mcp.example.test/mcp",
+        "JOBS_MCP_API_KEY": "test-token",
+    }, clear=False):
+        assert mcp.mcp_status()["configured"] is False
