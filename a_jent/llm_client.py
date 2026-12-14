@@ -6,6 +6,7 @@ logs credentials or provider response bodies.
 from __future__ import annotations
 
 import os
+import math
 from urllib.parse import urlsplit
 
 import requests
@@ -24,6 +25,8 @@ class LlamaClient:
             self.timeout = float(os.getenv("LLAMA_TIMEOUT_SECONDS", "45"))
         except (TypeError, ValueError):
             self.timeout = 45.0
+        if not math.isfinite(self.timeout):
+            self.timeout = 45.0
 
     @property
     def configured(self):
@@ -36,8 +39,15 @@ class LlamaClient:
                 "LLAMA_API_KEY, and LLAMA_MODEL."
             )
         parsed = urlsplit(self.base_url)
-        if parsed.scheme not in {"https", "http"} or not parsed.netloc:
-            raise LLMError("LLAMA_API_BASE_URL must be a valid HTTP(S) URL.")
+        if (
+            parsed.scheme not in {"https", "http"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise LLMError("LLAMA_API_BASE_URL must be a valid HTTP(S) base URL without embedded credentials.")
         if parsed.scheme != "https" and parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
             raise LLMError("The hosted Llama endpoint must use HTTPS.")
         if self.base_url.endswith("/chat/completions"):
