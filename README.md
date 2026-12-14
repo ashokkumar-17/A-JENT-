@@ -491,4 +491,4 @@ integration sends only the configured job query, location, board slugs, and
 result limit; it does not send resume text, account identifiers, or passwords.
 The current pack does not provide LinkedIn, Indeed, or Naukri search.
 
-The provider's available tools and rate limits can change. A-JENT distinguishes configuration from connectivity: the health status only reports whether the endpoint and credential are configured. A provider is only considered connected after its tools are discovered and a live search succeeds. JOBS_MCP_ENABLED=true alone does not prove a working provider connection.
+The provider's available tools and rate limits can change. A-JENT distinguishes configuration from connectivity: the health status reports whether the endpoint and credential are configured, plus the last in-process MCP check result when available. A provider is only considered connected after its tools are discovered and at least one live read-only tool call succeeds. JOBS_MCP_ENABLED=true alone does not prove a working provider connection.
