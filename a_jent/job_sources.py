@@ -502,7 +502,7 @@ def fetch_all_sources(
     # When MCP is enabled, the supported public platforms are acquired only
     # through their read-only MCP tools; the legacy HTTP adapters remain a
     # local compatibility fallback when MCP is disabled.
-    use_mcp = bool(mcp_status()["enabled"])
+    use_mcp = bool(mcp_status().get("configured"))
     jobs = []
     source_counts = {}
     if use_mcp:
