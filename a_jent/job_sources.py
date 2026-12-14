@@ -24,7 +24,6 @@ import sys
 import re
 import json
 import logging
-import urllib.parse
 from pathlib import Path
 
 import requests
