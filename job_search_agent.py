@@ -150,7 +150,7 @@ LEVER_COMPANY_SLUGS = _get("LEVER_COMPANY_SLUGS", [])
 if isinstance(LEVER_COMPANY_SLUGS, str):
     LEVER_COMPANY_SLUGS = [x.strip() for x in LEVER_COMPANY_SLUGS.split(",") if x.strip()]
 
-# --- Browser scrapers (Internshala / Indeed / Unstop) ---
+# --- Browser scrapers (Internshala / Unstop; Indeed automation disabled) ---
 BROWSER_ENABLED = str(_get("BROWSER_ENABLED", "false")).lower() == "true"
 BROWSER_HEADLESS = str(_get("BROWSER_HEADLESS", "true")).lower() == "true"
 INDEED_QUERY = str(_get("INDEED_QUERY", "software engineer intern"))
@@ -160,7 +160,7 @@ UNSTOP_INCLUDE_HACKATHONS = str(_get("UNSTOP_INCLUDE_HACKATHONS", "true")).lower
 # --- Auto-Apply ---
 AUTO_APPLY_ENABLED = str(_get("AUTO_APPLY_ENABLED", "false")).lower() == "true"
 AUTO_APPLY_THRESHOLD = _get("AUTO_APPLY_THRESHOLD", 0.25, float)
-AUTO_APPLY_PLATFORMS = _get("AUTO_APPLY_PLATFORMS", ["internshala", "indeed", "unstop"])
+AUTO_APPLY_PLATFORMS = _get("AUTO_APPLY_PLATFORMS", ["internshala", "unstop"])
 if isinstance(AUTO_APPLY_PLATFORMS, str):
     AUTO_APPLY_PLATFORMS = [x.strip() for x in AUTO_APPLY_PLATFORMS.split(",") if x.strip()]
 COVER_LETTER_TEMPLATE = str(_get(
