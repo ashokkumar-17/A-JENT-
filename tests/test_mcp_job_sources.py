@@ -155,7 +155,14 @@ def test_linkedin_compatibility_fetcher_is_disabled():
     assert job_sources.fetch_linkedin_rss() == []
 
 
-def test_mcp_status_marks_connection_as_unverified():
+def test_mcp_status_marks_connection_as_unverified_before_a_live_check():
+    mcp._LAST_MCP_CHECK.update({
+        "connection_verified": False,
+        "connection_status": "not_checked",
+        "last_checked_at": None,
+        "successful_tool_calls": 0,
+        "discovered_tools": 0,
+    })
     with patch.dict("os.environ", {
         "JOBS_MCP_ENABLED": "true",
         "JOBS_MCP_URL": "https://mcp.example.test/mcp",
