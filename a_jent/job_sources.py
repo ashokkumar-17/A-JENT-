@@ -439,8 +439,6 @@ def fetch_browser_sources(
         return jobs, source_counts
 
     is_headless = BROWSER_HEADLESS if headless is None else headless
-    query = INDEED_QUERY if indeed_query is None else indeed_query
-    location = INDEED_LOCATION if indeed_location is None else indeed_location
     hackathons = UNSTOP_INCLUDE_HACKATHONS if unstop_hackathons is None else unstop_hackathons
 
     try:
@@ -466,8 +464,8 @@ def fetch_browser_sources(
     except Exception as e:
         log.warning(f"[Browser] Internshala scraper failed: {e}")
 
-    # Indeed is intentionally not automated. Use official partner/API access only.
-    
+    # LinkedIn and Indeed automation is intentionally disabled. Use official partner/API access only.
+
     # --- Unstop ---
     try:
         from scrapers.unstop import fetch_unstop
@@ -540,7 +538,7 @@ def fetch_all_sources(
         source_counts["Lever"] = len(fetched)
         jobs += fetched
 
-    # Browser-based scrapers (Internshala, Indeed, Unstop)
+    # Browser-based scrapers (Internshala and Unstop)
     b_enabled = BROWSER_ENABLED if browser_enabled is None else browser_enabled
     if b_enabled:
         b_jobs, b_counts = fetch_browser_sources(
