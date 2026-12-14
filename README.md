@@ -169,7 +169,7 @@ flowchart TB
 
 ## Why Not LinkedIn / Indeed
 
-A-JENT does not automate LinkedIn or Indeed scraping. Use official partner/API access only where you have authorization. The legacy LinkedIn adapter remains as a disabled compatibility stub; Indeed is not called by the browser-source pipeline. If you get official access later (Indeed Publisher API,
+A-JENT does not automate LinkedIn or Indeed scraping or Indeed applications. Use official partner/API access only where you have authorization. The legacy LinkedIn adapter remains as a disabled compatibility stub; Indeed is not called by the browser-source pipeline or public auto-apply dispatcher. If you get official access later (Indeed Publisher API,
 LinkedIn Talent Solutions), those use real API keys and slot in as one more
 `fetch_*` function each, same pattern as the ones already here.
 
